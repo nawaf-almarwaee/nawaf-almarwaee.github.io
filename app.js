@@ -20,3 +20,41 @@ const translatedImgs=[...document.querySelectorAll('img[data-alt-en]')];
 translatedImgs.forEach(i=>i.dataset.altAr=i.alt);
 function translateImages(){translatedImgs.forEach(i=>i.alt=english?i.dataset.altEn:i.dataset.altAr)}
 langBtn.addEventListener('click',translateImages);translateImages();
+
+
+// Page-based navigation with deep links and browser history.
+(() => {
+  const pages=[...document.querySelectorAll('.page-view')];
+  const links=[...document.querySelectorAll('#navlinks [data-route]')];
+  const getTarget=()=>{const raw=decodeURIComponent(location.hash.slice(1)||'home');return document.getElementById(raw)};
+  function showRoute(){
+    const target=getTarget();
+    const page=target?.closest('.page-view') || pages[0];
+    const route=page.dataset.page;
+    pages.forEach(p=>p.hidden=p!==page);
+    links.forEach(a=>{if(a.dataset.route===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    closeNav();
+    requestAnimationFrame(()=>{
+      if(target && target.id!==route && target!==document.querySelector('#main'))target.scrollIntoView({block:'start',behavior:'instant'});
+      else window.scrollTo({top:0,behavior:'instant'});
+    });
+  }
+  window.addEventListener('hashchange',showRoute);
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)showRoute()}));
+  showRoute();
+  makeCanvas('home-rasd',(c,w,h)=>terrain(c,w,h,true));
+  const viewer=document.querySelector('#photo-viewer'), big=viewer.querySelector('img'), caption=viewer.querySelector('p');
+  document.querySelectorAll('.project-event img,.activity-cover img,.photo-grid img,.project-photo').forEach(img=>{
+    const button=document.createElement('button');
+    button.type='button';button.className='image-open';button.setAttribute('aria-label',img.alt);
+    img.before(button);button.append(img);
+    button.addEventListener('click',()=>{big.src=img.src;big.alt=img.alt;caption.textContent=img.alt;viewer.showModal()});
+  });
+  viewer.querySelector('button').addEventListener('click',()=>viewer.close());
+  viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+  langBtn.addEventListener('click',()=>{
+    document.querySelectorAll('.image-open').forEach(b=>b.setAttribute('aria-label',b.querySelector('img').alt));
+    viewer.setAttribute('aria-label',english?'Photo preview':'عرض الصورة');
+    viewer.querySelector('button').setAttribute('aria-label',english?'Close':'إغلاق');
+  });
+})();
